@@ -1,0 +1,12 @@
+[Unit]
+Description=Match legion GPU MUX to the selected GRUB entry
+After=systemd-modules-load.service local-fs.target
+Before=display-manager.service sddm.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/gpu-mode-sync.sh
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

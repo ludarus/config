@@ -1,0 +1,13 @@
+# mkinitcpio preset file for the 'linux' package
+# Builds one initramfs per GPU mode so both GRUB entries stay in sync with the
+# kernel (mkinitcpio -P runs automatically on kernel upgrades).
+
+ALL_kver="/boot/vmlinuz-linux"
+
+PRESETS=('hybrid' 'nvidia')
+
+hybrid_config="/etc/mkinitcpio-hybrid.conf"
+hybrid_image="/boot/initramfs-linux-hybrid.img"
+
+nvidia_config="/etc/mkinitcpio-nvidia.conf"
+nvidia_image="/boot/initramfs-linux-nvidia.img"

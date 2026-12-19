@@ -10,13 +10,13 @@ True)
 	sudo legion_cli hybrid-mode-disable
 
 	# switching grub config
-	sudo cp /etc/default/grubDGPU /etc/default/grub
+	# sudo cp /etc/default/grubDGPU /etc/default/grub
 	# switching mkinitcpio config
-	sudo cp /etc/mkinitcpio-nvidia.conf /etc/mkinitcpio.conf
+	# sudo cp /etc/mkinitcpio-nvidia.conf /etc/mkinitcpio.conf
 	# mkinitcpio
-	mkinitcpio -P
+	# mkinitcpio -P
 	# regenerating grub config
-	sudo grub-mkconfig -o /boot/grub/grub.cfg
+	# sudo grub-mkconfig -o /boot/grub/grub.cfg
 	;;
 
 False)
@@ -26,13 +26,13 @@ False)
 	sudo legion_cli hybrid-mode-enable
 
 	# switching grub config
-	sudo cp /etc/default/grubIGPU /etc/default/grub
+	# sudo cp /etc/default/grubIGPU /etc/default/grub
 	# switching mkinitcpio config
-	sudo cp /etc/mkinitcpio-hybrid.conf /etc/mkinitcpio.conf
+	# sudo cp /etc/mkinitcpio-hybrid.conf /etc/mkinitcpio.conf
 	# mkinitcpio
-	mkinitcpio -P
+	# mkinitcpio -P
 	# regenerating grub config
-	sudo grub-mkconfig -o /boot/grub/grub.cfg
+	# sudo grub-mkconfig -o /boot/grub/grub.cfg
 	;;
 *) echo unknown hybrid mode state ;;
 

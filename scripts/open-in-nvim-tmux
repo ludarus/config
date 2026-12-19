@@ -11,6 +11,14 @@ set -uo pipefail   # NOTE: no -e; we handle tmux failures explicitly below.
 target="${1:-}"
 [[ -z "$target" ]] && { echo "usage: open-in-nvim-tmux <path>" >&2; exit 1; }
 
+# Window name: the folder being opened (or the file's parent folder).
+abs=$(realpath -m -- "$target" 2>/dev/null || echo "$target")
+if [[ -d "$abs" ]]; then
+  win_name=$(basename -- "$abs")
+else
+  win_name=$(basename -- "$(dirname -- "$abs")")
+fi
+
 # Most-recently-attached existing tmux session (empty if none).
 last_session=""
 if tmux has-session 2>/dev/null; then
@@ -24,7 +32,7 @@ if [[ -n "$last_session" ]]; then
   # Create a new window at the NEXT free index (trailing ':' lets tmux choose),
   # capture its id, and run nvim there. Detached so we can decide below whether
   # to reuse a focused kitty or open a new one.
-  win_id=$(tmux new-window -d -t "${last_session}:" -P -F '#{window_id}' "nvim ${target@Q}" 2>/dev/null) || win_id=""
+  win_id=$(tmux new-window -d -t "${last_session}:" -n "$win_name" -P -F '#{window_id}' "nvim ${target@Q}" 2>/dev/null) || win_id=""
 
   # Is a kitty window currently focused? If so, reuse it instead of opening a
   # new kitty. The focused kitty is already attached to the tmux server, so
@@ -47,7 +55,7 @@ if [[ -n "$last_session" ]]; then
   fi
 else
   # No session exists: create one running nvim on the target.
-  inner="tmux new-session -s main nvim ${target@Q}"
+  inner="tmux new-session -s main -n ${win_name@Q} nvim ${target@Q}"
 fi
 
 exec kitty -- bash -lc "$inner"

@@ -1,0 +1,10 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = grub
+
+[Action]
+Description = Keeping /etc/grub.d/10_linux disabled (custom 09_arch_gpu entries)
+When = PostTransaction
+Exec = /usr/bin/chmod -x /etc/grub.d/10_linux

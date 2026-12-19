@@ -45,6 +45,15 @@ vim.api.nvim_create_autocmd("BufReadCmd", {
 	end
 })
 
+vim.api.nvim_create_autocmd("BufReadCmd", {
+	pattern = {"*.png", "*.jpg"},
+	callback = function()
+		local filename = vim.api.nvim_buf_get_name(0)
+		vim.fn.jobstart({ "swayimg", filename }, { detach = true })
+		vim.cmd("let tobedeleted = bufnr('%') | b# | exe \"bd! \" . tobedeleted")
+	end
+})
+
 -- vibecoded:
 -- ** THIS COMMMAND HAS BEEN DEPRECATED BY compile-mode.nvim **
 vim.api.nvim_create_user_command("Trm", function()

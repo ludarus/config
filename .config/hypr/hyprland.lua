@@ -80,14 +80,19 @@ hl.on("hyprland.start", function()
         hyprctl hyprpaper wallpaper ",/home/joe/eye.png"
     ']])
 
-	-- Touchpad gestures: Hyprland does not process XDG autostart entries, so
-	-- the libinput-gestures daemon must be started explicitly here. It reads
-	-- ~/.config/libinput-gestures.conf (4-finger hold -> playerctl play-pause).
-	hl.exec_cmd("libinput-gestures-setup start")
+	-- NOTE: libinput-gestures was removed. It read the touchpad device directly
+	-- (in parallel with Hyprland) and dispatched actions via xdotool, which
+	-- injects keys through Xwayland. Under Wayland that intermittently leaves a
+	-- modifier (e.g. SUPER) stuck "pressed", so SUPER keybinds silently die
+	-- until the state clears on its own or on reboot. Its only job here was
+	-- 4-finger-hold -> play/pause, now a native keybind
+	-- (XF86AudioPlay, plus SUPER+SHIFT+P as a fallback).
 
 	-- swayidle remains usable under Hyprland; only the DPMS dispatch changed.
+	-- 5 min: lock. 10 min: turn displays off (all monitors, including external when plugged in).
+	-- Hyprland 0.57+ (Lua config) requires the Lua dispatcher form for dpms.
 	hl.exec_cmd(
-		[[swayidle -w timeout 300 'swaylock -f -c 000000' timeout 600 'hyprctl dispatch dpms off' resume 'hyprctl dispatch dpms on' before-sleep 'swaylock -f -c 000000']])
+		[[swayidle -w timeout 300 'swaylock -f -c 000000' timeout 600 'hyprctl dispatch "hl.dsp.dpms('\''off'\'')"' resume 'hyprctl dispatch "hl.dsp.dpms('\''on'\'')"' before-sleep 'swaylock -f -c 000000']])
 
 	-- Preserve the Sway startup applications.
 	hl.exec_cmd("zen-browser")
@@ -216,9 +221,9 @@ hl.config({
 		touchpad = {
 			disable_while_typing = false, -- Sway: dwt disabled
 			tap_to_click = true,
-			tap_and_drag = true,
+			tap_and_drag = false,
 			clickfinger_behavior = true, -- Sway: click_method clickfinger
-			drag_lock = true,
+			drag_lock = false, -- was true; removed post-drag wait
 			natural_scroll = true,
 			middle_button_emulation = true,
 		},
@@ -229,12 +234,13 @@ hl.config({
 hl.gesture({ fingers = 4, direction = "horizontal", action = "workspace" })
 hl.gesture({ fingers = 4, direction = "up", action = "float", mode = "float" })
 hl.gesture({ fingers = 4, direction = "down", action = "float", mode = "tile" })
-hl.gesture({ fingers = 3, direction = "swipe", action = "move" })
-hl.gesture({ fingers = 3, direction = "pinch", action = "resize" })
+hl.gesture({ fingers = 3, direction = "swipe", action = "move" })  -- disabled to free 3-finger input for drag_3fg
+hl.gesture({ fingers = 3, direction = "pinch", action = "resize" })  -- disabled to free 3-finger input for drag_3fg
 -- hl.gesture({ fingers = 3, direction = "", action = "move" })
--- Four-finger hold -> playerctl play-pause is handled by libinput-gestures
--- (~/.config/libinput-gestures.conf), started from the autostart block above.
--- Hyprland's native gestures only support swipe/pinch, not tap or hold.
+-- Four-finger hold -> play/pause previously ran through libinput-gestures,
+-- which has been removed (it injected keys via Xwayland and caused stuck
+-- modifiers). Play/pause is now a native keybind below (XF86AudioPlay /
+-- SUPER+SHIFT+P). Hyprland's native gestures only support swipe/pinch.
 
 -- Keep the flat acceleration setting from the existing Hyprland config.
 hl.device({
@@ -375,6 +381,10 @@ hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl set 5%-"), { loc
 hl.bind("XF86MonBrightnessUp", hl.dsp.exec_cmd("brightnessctl set 5%+"), { locked = true, repeating = true })
 hl.bind("XF86AudioNext", hl.dsp.exec_cmd("playerctl next"), { locked = true })
 hl.bind("XF86AudioPrev", hl.dsp.exec_cmd("playerctl previous"), { locked = true })
+-- Play/pause: dedicated media key, plus SUPER+SHIFT+P as a fallback. Replaces
+-- the old 4-finger-hold gesture that libinput-gestures used to handle.
+hl.bind("XF86AudioPlay", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
+hl.bind(mod .. " + SHIFT + P", hl.dsp.exec_cmd("playerctl play-pause"))
 hl.bind("XF86AudioPlay", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
 
 ----------------

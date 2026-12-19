@@ -1,0 +1,47 @@
+#!/bin/sh
+# Generates two Arch entries (iGPU hybrid + NVIDIA dGPU) at the top of the
+# GRUB menu. Replaces 10_linux, which is disabled (chmod -x) so there's no
+# "Advanced options" submenu between these entries and Windows.
+set -e
+
+prefix="/usr"
+exec_prefix="/usr"
+datarootdir="/usr/share"
+. "$pkgdatadir/grub-mkconfig_lib"
+
+KERNEL=/boot/vmlinuz-linux
+COMMON_ARGS="loglevel=3 ${GRUB_CMDLINE_LINUX}"
+IGPU_ARGS="gpumode=igpu module_blacklist=nvidia,nvidia_modeset,nvidia_uvm,nvidia_drm"
+DGPU_ARGS="gpumode=dgpu nvidia_drm.modeset=1 nvidia_drm.fbdev=1"
+
+[ -f "$KERNEL" ] || { echo "09_arch_gpu: $KERNEL not found" >&2; exit 0; }
+
+rel_kernel="$(make_system_path_relative_to_its_root "$KERNEL")"
+rel_dir="$(dirname "$rel_kernel")"
+[ "$rel_dir" = "/" ] && rel_dir=""
+boot_access="$(prepare_grub_to_access_device "${GRUB_DEVICE_BOOT}" | grub_add_tab)"
+# Without this the entries can't find the kernel; fail so grub-mkconfig keeps the old grub.cfg.
+case "$boot_access" in
+*search*) ;;
+*) echo "09_arch_gpu: could not probe boot device ${GRUB_DEVICE_BOOT}" >&2; exit 1 ;;
+esac
+
+entry() {
+	# $1 title, $2 id, $3 initramfs, $4 extra args
+	echo "Found $1" >&2
+	cat <<EOF
+menuentry '$1' --class arch --class gnu-linux --class gnu --class os \$menuentry_id_option '$2' {
+	load_video
+	set gfxpayload=keep
+	insmod gzio
+${boot_access}
+	echo	'Loading Linux linux ...'
+	linux	${rel_kernel} root=UUID=${GRUB_DEVICE_UUID} rw ${COMMON_ARGS} $4
+	echo	'Loading initial ramdisk ...'
+	initrd	${rel_dir}/$3
+}
+EOF
+}
+
+entry 'Arch - Hybrid Intel iGPU mode' 'arch-igpu' 'initramfs-linux-hybrid.img' "$IGPU_ARGS"
+entry 'Arch - Nvidia DGPU mode'       'arch-dgpu' 'initramfs-linux-nvidia.img' "$DGPU_ARGS"
